@@ -24,8 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _checkSession() async {
     final prefs = await SharedPreferences.getInstance();
-    final pid   = prefs.getString('profile_id');
-    final name  = prefs.getString('full_name');
+    final pid  = prefs.getString('profile_id');
+    final name = prefs.getString('full_name');
     if (pid != null && name != null && mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => HomeScreen(profileId: pid, fullName: name)),
@@ -64,92 +64,87 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(28),
+            padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Spacer(flex: 2),
+                const Spacer(),
 
                 // Logo
                 Container(
-                  width: 88, height: 88,
+                  width: 100, height: 100,
                   decoration: BoxDecoration(
-                    color: TColors.surface,
+                    color: Colors.blue.shade50,
                     shape: BoxShape.circle,
-                    border: Border.all(color: TColors.orange, width: 2),
                   ),
-                  child: const Icon(Icons.local_fire_department_rounded,
-                      size: 44, color: TColors.orange),
+                  child: Icon(Icons.local_fire_department_rounded,
+                      size: 52, color: Colors.blue.shade600),
                 ),
-                const SizedBox(height: 20),
-
-                Text('TOSTADOR',
+                const SizedBox(height: 24),
+                Text('Tostador',
                     style: TextStyle(
-                      fontSize: 28, fontWeight: FontWeight.w900,
-                      color: TColors.cream, letterSpacing: 4,
+                      fontSize: 32, fontWeight: FontWeight.bold,
+                      color: Colors.blue.shade700,
                     )),
-                const SizedBox(height: 6),
-                Text('FINCA ROSAL',
-                    style: TextStyle(
-                      fontSize: 11, fontWeight: FontWeight.w600,
-                      color: TColors.muted, letterSpacing: 3,
-                    )),
+                const SizedBox(height: 8),
+                Text('Finca Rosal',
+                    style: TextStyle(fontSize: 16, color: Colors.grey.shade600)),
 
-                const Spacer(flex: 2),
+                const Spacer(),
 
                 // Phone label
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('TU NUMERO DE TELEFONO',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-                          color: TColors.muted, letterSpacing: 1.5)),
+                  child: Text('Tu numero de telefono',
+                      style: TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700)),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
 
                 // Phone field
                 Container(
                   decoration: BoxDecoration(
-                    color: TColors.surface,
-                    borderRadius: BorderRadius.circular(14),
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: _error != null ? Colors.red.shade400 : TColors.border,
-                      width: _error != null ? 1.5 : 1,
+                      color: _error != null
+                          ? Colors.red.shade300
+                          : Colors.transparent,
+                      width: 2,
                     ),
                   ),
                   child: Row(
                     children: [
                       // Country prefix
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 18),
                         decoration: BoxDecoration(
-                          color: TColors.card,
+                          color: Colors.grey.shade200,
                           borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(13),
-                            bottomLeft: Radius.circular(13),
+                            topLeft: Radius.circular(14),
+                            bottomLeft: Radius.circular(14),
                           ),
                         ),
                         child: Row(
                           children: [
-                            Container(
-                              width: 22, height: 15,
-                              decoration: BoxDecoration(
-                                color: Colors.red.shade700,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                              child: const Center(
-                                child: Text('PE', style: TextStyle(
-                                    fontSize: 8, fontWeight: FontWeight.bold,
-                                    color: Colors.white)),
-                              ),
+                            Image.network(
+                              'https://flagcdn.com/w40/pe.png',
+                              width: 24, height: 16,
+                              errorBuilder: (_, __, ___) => const Text('PE',
+                                  style: TextStyle(fontSize: 12,
+                                      fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 8),
                             Text('+51',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: TColors.cream, fontSize: 15)),
+                                    color: Colors.grey.shade700)),
                           ],
                         ),
                       ),
@@ -161,17 +156,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             FilteringTextInputFormatter.digitsOnly,
                             LengthLimitingTextInputFormatter(9),
                           ],
-                          style: TextStyle(
-                              fontSize: 18, color: TColors.cream,
-                              letterSpacing: 1.5, fontWeight: FontWeight.w500),
-                          decoration: InputDecoration(
+                          decoration: const InputDecoration(
                             hintText: '999 888 777',
-                            hintStyle: TextStyle(color: TColors.muted, fontSize: 16),
                             border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
+                            contentPadding: EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 18),
                             filled: false,
                           ),
+                          style: const TextStyle(
+                              fontSize: 18, letterSpacing: 1),
                           onSubmitted: (_) => _login(),
                         ),
                       ),
@@ -184,17 +177,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.red.shade800),
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 18),
+                        Icon(Icons.lock_outline,
+                            color: Colors.red.shade400, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(_error!,
-                              style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
+                              style: TextStyle(
+                                  color: Colors.red.shade700, fontSize: 13)),
                         ),
                       ],
                     ),
@@ -204,25 +198,28 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
 
                 SizedBox(
-                  width: double.infinity, height: 54,
+                  width: double.infinity,
+                  height: 56,
                   child: ElevatedButton(
                     onPressed: _loading ? null : _login,
                     child: _loading
                         ? const SizedBox(
-                            width: 22, height: 22,
+                            width: 24, height: 24,
                             child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2.5))
-                        : const Text('Ingresar',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                                color: Colors.white, strokeWidth: 2))
+                        : const Text('Continuar',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
 
                 const Spacer(),
 
-                Text('Acceso exclusivo para tostadores autorizados',
-                    style: TextStyle(color: TColors.muted, fontSize: 12),
+                Text('Solo tostadores autorizados pueden acceder',
+                    style: TextStyle(
+                        fontSize: 12, color: Colors.grey.shade500),
                     textAlign: TextAlign.center),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
               ],
             ),
           ),
