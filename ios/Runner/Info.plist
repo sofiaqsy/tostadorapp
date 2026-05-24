@@ -51,5 +51,11 @@
 	<string>Necesitamos acceso a tu galeria para cargar evidencia del tueste.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Necesitamos el microfono para grabar videos del proceso de tostado.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Requerido para la conexión de debug con Flutter durante el desarrollo.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_dartobservatory._tcp</string>
+	</array>
 </dict>
 </plist>
