@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/roast_event.dart';
 import '../services/tostador_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/media_viewer.dart';
+import 'roast_detail_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   final String profileId;
@@ -118,7 +118,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       color: TColors.blue, strokeWidth: 2)),
                             );
                           }
-                          return _HistoryCard(event: _events[i]);
+                          return _HistoryCard(
+                            event: _events[i],
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => RoastDetailScreen(
+                                    event: _events[i]),
+                              ),
+                            ),
+                          );
                         },
                       ),
                     ),
@@ -128,7 +136,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
 class _HistoryCard extends StatelessWidget {
   final RoastEvent event;
-  const _HistoryCard({required this.event});
+  final VoidCallback? onTap;
+  const _HistoryCard({required this.event, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -136,54 +145,58 @@ class _HistoryCard extends StatelessWidget {
         ? DateTime(event.completedAt!.year,
             event.completedAt!.month + 6, event.completedAt!.day)
         : null;
+    final isExpired =
+        expiresAt != null && expiresAt.isBefore(DateTime.now());
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8, offset: const Offset(0, 2)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46, height: 46,
-            decoration: BoxDecoration(
-              color: TColors.green.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46, height: 46,
+              decoration: BoxDecoration(
+                color: TColors.green.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_circle_outline_rounded,
+                  color: TColors.green, size: 24),
             ),
-            child: const Icon(Icons.check_circle_outline_rounded,
-                color: TColors.green, size: 24),
-          ),
-          const SizedBox(width: 14),
+            const SizedBox(width: 14),
 
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(event.farmName,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: TColors.textPrimary)),
-                if (event.lotLabel.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(event.lotLabel,
-                        style: TextStyle(
-                            color: Colors.grey.shade500, fontSize: 12)),
-                  ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(event.farmName,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: TColors.textPrimary)),
+                  if (event.lotLabel.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(event.lotLabel,
+                          style: TextStyle(
+                              color: Colors.grey.shade500, fontSize: 12)),
+                    ),
+                  const SizedBox(height: 8),
+
+                  // Fecha y vencimiento
+                  Wrap(spacing: 6, runSpacing: 4, children: [
                     if (event.completedAt != null)
                       _Chip(
                         icon: Icons.local_fire_department_outlined,
@@ -193,31 +206,55 @@ class _HistoryCard extends StatelessWidget {
                       ),
                     if (expiresAt != null)
                       _Chip(
-                        icon: Icons.event_available_rounded,
-                        label: 'Vence ${DateFormat('dd MMM yyyy', 'es').format(expiresAt)}',
-                        color: Colors.amber.shade700,
+                        icon: isExpired
+                            ? Icons.warning_amber_rounded
+                            : Icons.event_available_rounded,
+                        label: isExpired
+                            ? 'Vencido'
+                            : 'Vence ${DateFormat('dd MMM', 'es').format(expiresAt)}',
+                        color: isExpired
+                            ? TColors.red
+                            : Colors.amber.shade700,
                       ),
-                  ],
-                ),
-                if (event.mediaUrls.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  MediaGalleryRow(
-                    items: event.mediaUrls
-                        .map((url) => MediaItem.fromUrl(url))
-                        .toList(),
-                    thumbnailSize: 72,
-                  ),
+                  ]),
+
+                  // Indicador de evidencias
+                  if (event.mediaUrls.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.photo_library_outlined,
+                              size: 13, color: Colors.grey.shade400),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${event.mediaUrls.length} foto${event.mediaUrls.length == 1 ? '' : 's'}',
+                            style: TextStyle(
+                                color: Colors.grey.shade400, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
+              ),
+            ),
+
+            // Kg + chevron
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${event.greenInKg.toStringAsFixed(0)} kg',
+                    style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Icon(Icons.chevron_right_rounded,
+                    color: Colors.grey.shade300, size: 20),
               ],
             ),
-          ),
-
-          Text('${event.greenInKg.toStringAsFixed(0)} kg',
-              style: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600)),
-        ],
+          ],
+        ),
       ),
     );
   }
