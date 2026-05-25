@@ -71,12 +71,17 @@ class TostadorService {
   static Future<void> completeEvent({
     required String eventId,
     required String profileId,
+    required double outKg,
     String? notesText,
   }) async {
     final res = await _client.post(
       Uri.parse('${AppConfig.tostadorBase}/events/$eventId/complete'),
       headers: _headers,
-      body: jsonEncode({'profileId': profileId, 'notesText': notesText ?? ''}),
+      body: jsonEncode({
+        'profileId': profileId,
+        'outKg': outKg,
+        'notesText': notesText ?? '',
+      }),
     );
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode != 200) throw Exception(data['error'] ?? 'Error finalizando tueste');
@@ -90,16 +95,61 @@ class TostadorService {
     final bytes = await file.readAsBytes();
     final ext   = file.path.split('.').last.toLowerCase();
     final mime  = ext == 'mp4' || ext == 'mov' ? 'video/$ext' : 'image/$ext';
-    final b64   = 'data:$mime;base64,${base64Encode(bytes)}';
     final fname = '${DateTime.now().millisecondsSinceEpoch}.$ext';
 
-    final res = await _client.post(
-      Uri.parse('${AppConfig.tostadorBase}/events/$eventId/media'),
+    // Paso 1 — obtener URL firmada del backend
+    final signRes = await _client.post(
+      Uri.parse('${AppConfig.tostadorBase}/events/$eventId/media/sign'),
       headers: _headers,
-      body: jsonEncode({'profileId': profileId, 'base64': b64, 'filename': fname}),
+      body: jsonEncode({'profileId': profileId, 'filename': fname, 'mimeType': mime}),
     );
-    final data = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode != 200) throw Exception(data['error'] ?? 'Error subiendo media');
-    return data['url'] as String;
+    final signData = jsonDecode(signRes.body) as Map<String, dynamic>;
+    if (signRes.statusCode != 200) {
+      throw Exception(signData['error'] ?? 'Error obteniendo URL firmada');
+    }
+    final signedUrl = signData['signedUrl'] as String;
+    final publicUrl = signData['publicUrl'] as String;
+
+    // Paso 2 — subir bytes directamente a Supabase Storage (sin base64)
+    final putRes = await _client.put(
+      Uri.parse(signedUrl),
+      headers: {'Content-Type': mime},
+      body: bytes,
+    );
+    if (putRes.statusCode != 200 && putRes.statusCode != 204) {
+      throw Exception('Error subiendo archivo (${putRes.statusCode})');
+    }
+
+    // Paso 3 — registrar la URL pública en el evento
+    final regRes = await _client.post(
+      Uri.parse('${AppConfig.tostadorBase}/events/$eventId/media/register'),
+      headers: _headers,
+      body: jsonEncode({'profileId': profileId, 'url': publicUrl}),
+    );
+    final regData = jsonDecode(regRes.body) as Map<String, dynamic>;
+    if (regRes.statusCode != 200) {
+      throw Exception(regData['error'] ?? 'Error registrando media');
+    }
+    return publicUrl;
+  }
+
+  static Future<List<String>> deleteMedia({
+    required String eventId,
+    required String profileId,
+    required String url,
+  }) async {
+    final req = http.Request(
+      'DELETE',
+      Uri.parse('${AppConfig.tostadorBase}/events/$eventId/media'),
+    );
+    req.headers.addAll(_headers);
+    req.body = jsonEncode({'profileId': profileId, 'url': url});
+    final streamed = await _client.send(req);
+    final body     = await streamed.stream.bytesToString();
+    final data     = jsonDecode(body) as Map<String, dynamic>;
+    if (streamed.statusCode != 200) {
+      throw Exception(data['error'] ?? 'Error eliminando media');
+    }
+    return (data['media_urls'] as List).map((e) => e.toString()).toList();
   }
 }
