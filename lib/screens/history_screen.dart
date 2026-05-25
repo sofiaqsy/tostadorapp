@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/roast_event.dart';
 import '../services/tostador_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/media_viewer.dart';
 
 class HistoryScreen extends StatefulWidget {
   final String profileId;
@@ -198,20 +199,15 @@ class _HistoryCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (event.mediaUrls.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: [
-                        Icon(Icons.photo_library_outlined,
-                            size: 12, color: Colors.grey.shade400),
-                        const SizedBox(width: 4),
-                        Text('${event.mediaUrls.length} archivos',
-                            style: TextStyle(
-                                color: Colors.grey.shade400, fontSize: 11)),
-                      ],
-                    ),
+                if (event.mediaUrls.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  MediaGalleryRow(
+                    items: event.mediaUrls
+                        .map((url) => MediaItem.fromUrl(url))
+                        .toList(),
+                    thumbnailSize: 72,
                   ),
+                ],
               ],
             ),
           ),

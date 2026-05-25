@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/roast_event.dart';
 import '../services/tostador_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/media_viewer.dart';
 
 class ActiveRoastScreen extends StatefulWidget {
   final RoastEvent event;
@@ -198,9 +199,26 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
     super.dispose();
   }
 
+  /// Combina archivos locales + URLs remotas en una lista unificada de MediaItem.
+  /// Los archivos locales aún no subidos van primero; los remotos confirman la subida.
+  List<MediaItem> get _allMediaItems {
+    final List<MediaItem> items = [];
+    // Primero los remotos (ya confirmados en el servidor)
+    for (final url in _remoteUrls) {
+      items.add(MediaItem.fromUrl(url));
+    }
+    // Locales pendientes de subida (los que aún no tienen URL remota)
+    final pendingCount = _localMedia.length - _remoteUrls.length;
+    if (pendingCount > 0) {
+      for (int i = _localMedia.length - pendingCount; i < _localMedia.length; i++) {
+        items.add(MediaItem.fromFile(_localMedia[i]));
+      }
+    }
+    return items;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final totalMedia = _remoteUrls.length;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -247,10 +265,19 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
                   ],
 
                   // Media section
-                  _SectionLabel('EVIDENCIA DEL TUESTE'),
+                  Row(
+                    children: [
+                      _SectionLabel('EVIDENCIA DEL TUESTE'),
+                      const Spacer(),
+                      if (_allMediaItems.isNotEmpty)
+                        Text('${_allMediaItems.length} archivo${_allMediaItems.length == 1 ? '' : 's'}',
+                            style: TextStyle(
+                                color: Colors.grey.shade500, fontSize: 11)),
+                    ],
+                  ),
                   const SizedBox(height: 10),
 
-                  // Add media button
+                  // Botón agregar media
                   GestureDetector(
                     onTap: _showMediaPicker,
                     child: Container(
@@ -291,48 +318,16 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
                             const SizedBox(
                                 width: 20, height: 20,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: TColors.orange))
-                          else if (totalMedia > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: TColors.orange.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text('$totalMedia',
-                                  style: const TextStyle(
-                                      color: TColors.orange,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14)),
-                            ),
+                                    strokeWidth: 2, color: TColors.orange)),
                         ],
                       ),
                     ),
                   ),
 
-                  // Thumbnails
-                  if (_localMedia.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 80,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _localMedia.length,
-                        itemBuilder: (_, i) => Container(
-                          margin: const EdgeInsets.only(right: 8),
-                          width: 80, height: 80,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                                color: TColors.orange.withValues(alpha: 0.4)),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.file(_localMedia[i],
-                              fit: BoxFit.cover),
-                        ),
-                      ),
-                    ),
+                  // Galería de evidencias (locales + remotas)
+                  if (_allMediaItems.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    MediaGalleryRow(items: _allMediaItems, thumbnailSize: 90),
                   ],
 
                   const SizedBox(height: 24),
