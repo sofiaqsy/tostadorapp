@@ -68,7 +68,7 @@ class TostadorService {
     return DateTime.parse(data['roasted_at'] as String);
   }
 
-  static Future<void> completeEvent({
+  static Future<Map<String, dynamic>> completeEvent({
     required String eventId,
     required String profileId,
     required double outKg,
@@ -85,6 +85,15 @@ class TostadorService {
     );
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode != 200) throw Exception(data['error'] ?? 'Error finalizando tueste');
+    return data;
+  }
+
+  static Future<List<Map<String, dynamic>>> getPreventas(String eventId) async {
+    final uri = Uri.parse('${AppConfig.tostadorBase}/events/$eventId/preventas');
+    final res = await _client.get(uri, headers: _headers);
+    if (res.statusCode != 200) throw Exception('Error cargando pre-ventas');
+    final list = jsonDecode(res.body) as List;
+    return list.map((e) => e as Map<String, dynamic>).toList();
   }
 
   static Future<String> uploadMedia({

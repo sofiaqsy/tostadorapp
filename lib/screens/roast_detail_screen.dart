@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/roast_event.dart';
 import '../theme/app_theme.dart';
 import '../widgets/media_viewer.dart';
+import 'preventas_evento_screen.dart';
 
 class RoastDetailScreen extends StatelessWidget {
   final RoastEvent event;
@@ -88,10 +89,23 @@ class RoastDetailScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _InfoCard(children: [
                     _InfoRow(
-                      icon: Icons.scale_rounded,
-                      label: 'Cafe verde',
+                      icon: Icons.input_rounded,
+                      label: 'Cafe verde (entrada)',
                       value: '${event.greenInKg.toStringAsFixed(1)} kg',
                     ),
+                    if (event.roastedOutKg != null)
+                      _InfoRow(
+                        icon: Icons.output_rounded,
+                        label: 'Cafe tostado (salida)',
+                        value: '${event.roastedOutKg!.toStringAsFixed(1)} kg',
+                        highlight: true,
+                      ),
+                    if (event.weightLossPct != null)
+                      _InfoRow(
+                        icon: Icons.trending_down_rounded,
+                        label: 'Merma',
+                        value: '${event.weightLossPct!.toStringAsFixed(1)} %',
+                      ),
                     if (event.cachedHarvestYear != null)
                       _InfoRow(
                         icon: Icons.calendar_month_rounded,
@@ -259,6 +273,51 @@ class RoastDetailScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+
+                  // ── Sección: Pre-ventas ──
+                  const SizedBox(height: 24),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PreventasEventoScreen(eventId: event.id),
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: TColors.orange.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                            color: TColors.orange.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40, height: 40,
+                            decoration: BoxDecoration(
+                              color: TColors.orange.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.coffee_rounded,
+                                color: TColors.orange, size: 22),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Text(
+                              'Ver pre-ventas',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: TColors.textPrimary,
+                                  fontSize: 14),
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_ios_rounded,
+                              size: 14, color: Colors.grey.shade400),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -327,6 +386,8 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final String? valueSuffix;
+  /// Si true, resalta el valor con color naranja (usado para kg de salida)
+  final bool highlight;
 
   const _InfoRow({
     required this.icon,
@@ -334,6 +395,7 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.valueSuffix,
+    this.highlight = false,
   });
 
   @override
@@ -344,10 +406,13 @@ class _InfoRow extends StatelessWidget {
         Container(
           width: 36, height: 36,
           decoration: BoxDecoration(
-            color: Colors.grey.shade50,
+            color: highlight
+                ? TColors.orange.withValues(alpha: 0.08)
+                : Colors.grey.shade50,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 18, color: Colors.grey.shade500),
+          child: Icon(icon, size: 18,
+              color: highlight ? TColors.orange : Colors.grey.shade500),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -360,9 +425,10 @@ class _InfoRow extends StatelessWidget {
           children: [
             Text(value,
                 style: TextStyle(
-                    color: valueColor ?? TColors.textPrimary,
+                    color: valueColor ??
+                        (highlight ? TColors.orange : TColors.textPrimary),
                     fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+                    fontWeight: FontWeight.w700)),
             if (valueSuffix != null)
               Text(valueSuffix!,
                   style: TextStyle(

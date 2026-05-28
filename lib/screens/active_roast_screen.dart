@@ -7,6 +7,7 @@ import '../models/roast_event.dart';
 import '../services/tostador_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/media_viewer.dart';
+import 'preventas_evento_screen.dart';
 
 class ActiveRoastScreen extends StatefulWidget {
   final RoastEvent event;
@@ -149,40 +150,135 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
   }
 
   Future<void> _completeRoast() async {
+    final outKgCtrl = TextEditingController();
+
+    final outKg = await showDialog<double>(
+      context: context,
+      builder: (ctx) => _OutKgDialog(
+        greenInKg: _event.greenInKg,
+        controller: outKgCtrl,
+      ),
+    );
+
+    // Diferimos el dispose un frame para que Flutter termine de desmontar
+    // el diálogo antes de que el controlador sea destruido.
+    WidgetsBinding.instance.addPostFrameCallback((_) => outKgCtrl.dispose());
+
+    if (outKg == null) return;
+
+    setState(() => _completing = true);
+    try {
+      final result = await TostadorService.completeEvent(
+          eventId: _event.id,
+          profileId: widget.profileId,
+          outKg: outKg,
+          notesText: _notesCtrl.text.trim());
+      _timer?.cancel();
+      if (!mounted) return;
+
+      final preventasConfirmadas =
+          (result['preventasConfirmadas'] as num?)?.toInt() ?? 0;
+
+      if (preventasConfirmadas > 0) {
+        // Show pre-ventas confirmation dialog before popping
+        final eventId = _event.id;
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20)),
+            title: const Text(
+              'Tueste Finalizado ✅',
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: TColors.textPrimary),
+            ),
+            content: Text(
+              'Se confirmaron $preventasConfirmadas pre-venta${preventasConfirmadas == 1 ? '' : 's'} automáticamente.',
+              style: TextStyle(
+                  color: Colors.grey.shade600, fontSize: 14),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cerrar'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) =>
+                        PreventasEventoScreen(eventId: eventId),
+                  ));
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: TColors.orange,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.coffee_rounded, size: 18),
+                label: const Text('Ver pre-ventas'),
+              ),
+            ],
+          ),
+        );
+        if (mounted) Navigator.of(context).pop(true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Tueste finalizado correctamente'),
+            backgroundColor: TColors.green));
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      _showError(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _completing = false);
+    }
+  }
+
+  Future<void> _deleteMedia(int index) async {
+    final item = _allMediaItems[index];
+
+    // Solo se pueden eliminar archivos ya subidos (con URL remota)
+    if (item.url == null) {
+      // Archivo local aún no subido — quitar de la lista local
+      final localIdx = _localMedia.indexOf(item.file!);
+      if (localIdx >= 0) setState(() => _localMedia.removeAt(localIdx));
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Finalizar tueste'),
-        content: const Text(
-            'Se marcara como completado. La fecha de vencimiento se calculara automaticamente (+6 meses).'),
+        title: const Text('Eliminar archivo'),
+        content: const Text('Se eliminara permanentemente este archivo del tueste.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
-          ElevatedButton(
+          TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Finalizar')),
+              style: TextButton.styleFrom(foregroundColor: TColors.red),
+              child: const Text('Eliminar')),
         ],
       ),
     );
     if (confirm != true) return;
 
-    setState(() => _completing = true);
     try {
-      await TostadorService.completeEvent(
-          eventId: _event.id,
-          profileId: widget.profileId,
-          notesText: _notesCtrl.text.trim());
-      _timer?.cancel();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Tueste finalizado correctamente'),
-          backgroundColor: TColors.green));
-      Navigator.of(context).pop(true);
+      final newUrls = await TostadorService.deleteMedia(
+        eventId: _event.id,
+        profileId: widget.profileId,
+        url: item.url!,
+      );
+      setState(() {
+        _remoteUrls
+          ..clear()
+          ..addAll(newUrls);
+      });
     } catch (e) {
       _showError(e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => _completing = false);
     }
   }
 
@@ -327,7 +423,13 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
                   // Galería de evidencias (locales + remotas)
                   if (_allMediaItems.isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    MediaGalleryRow(items: _allMediaItems, thumbnailSize: 90),
+                    MediaGalleryRow(
+                      items: _allMediaItems,
+                      thumbnailSize: 90,
+                      onDelete: (_event.isPlanned || _event.isInProgress)
+                          ? _deleteMedia
+                          : null,
+                    ),
                   ],
 
                   const SizedBox(height: 24),
@@ -503,4 +605,64 @@ class _PickerOption extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w500)),
     onTap: onTap,
   );
+}
+
+// ── Diálogo de kg de salida ────────────────────────────────────────────────────
+// Widget separado para que el controller viva dentro del ciclo de vida del
+// diálogo y no haya conflictos de dispose.
+class _OutKgDialog extends StatefulWidget {
+  final double greenInKg;
+  final TextEditingController controller;
+  const _OutKgDialog({required this.greenInKg, required this.controller});
+
+  @override
+  State<_OutKgDialog> createState() => _OutKgDialogState();
+}
+
+class _OutKgDialogState extends State<_OutKgDialog> {
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Finalizar tueste'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ingresa los kg de cafe tostado que salieron del proceso.',
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: widget.controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'Kg tostado (salida)',
+              hintText: 'Ej: ${(widget.greenInKg * 0.85).toStringAsFixed(1)}',
+              suffixText: 'kg',
+            ),
+            autofocus: true,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Entrada: ${widget.greenInKg.toStringAsFixed(1)} kg',
+            style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar')),
+        ElevatedButton(
+            onPressed: () {
+              final val = double.tryParse(
+                  widget.controller.text.trim().replaceAll(',', '.'));
+              if (val == null || val <= 0) return;
+              Navigator.pop(context, val);
+            },
+            child: const Text('Finalizar')),
+      ],
+    );
+  }
 }
