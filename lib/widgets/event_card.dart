@@ -74,7 +74,7 @@ class EventCard extends StatelessWidget {
                       children: [
                         _InfoChip(
                             icon: Icons.scale_rounded,
-                            label: '${event.greenInKg.toStringAsFixed(0)} kg'),
+                            label: '${event.greenInKg.toStringAsFixed(0)} kg verde'),
                         const SizedBox(width: 8),
                         if (event.roastedAt != null)
                           _InfoChip(
@@ -89,6 +89,24 @@ class EventCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    if (event.hasSalesData) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          _InfoChip(
+                            icon: Icons.shopping_bag_outlined,
+                            label: '${event.kgReserved.toStringAsFixed(1)} / ${event.kgOffered.toStringAsFixed(1)} kg vendidos',
+                          ),
+                          if (event.preventaCount > 0) ...[
+                            const SizedBox(width: 8),
+                            _InfoChip(
+                              icon: Icons.coffee_rounded,
+                              label: '${event.preventaCount} pre-venta${event.preventaCount == 1 ? '' : 's'}',
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

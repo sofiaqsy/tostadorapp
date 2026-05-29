@@ -503,6 +503,8 @@ class _StatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = TColors.statusColor(event.status);
+    final estKg = event.greenInKg * 0.85;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -510,26 +512,124 @@ class _StatusBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            event.isInProgress
-                ? Icons.local_fire_department_rounded
-                : Icons.schedule_rounded,
-            color: color, size: 22),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // ── Fila de estado ──────────────────────────────────────
+          Row(
             children: [
-              Text(TColors.statusLabel(event.status),
-                  style: TextStyle(
-                      color: color, fontWeight: FontWeight.w800,
-                      fontSize: 13, letterSpacing: 0.5)),
-              Text('${event.greenInKg.toStringAsFixed(0)} kg de cafe verde',
-                  style: TextStyle(
-                      color: Colors.grey.shade600, fontSize: 12)),
+              Icon(
+                event.isInProgress
+                    ? Icons.local_fire_department_rounded
+                    : Icons.schedule_rounded,
+                color: color, size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(TColors.statusLabel(event.status),
+                        style: TextStyle(
+                            color: color, fontWeight: FontWeight.w800,
+                            fontSize: 13, letterSpacing: 0.5)),
+                    const SizedBox(height: 2),
+                    // Entrada → salida estimada
+                    Row(
+                      children: [
+                        Icon(Icons.input_rounded, size: 12, color: Colors.grey.shade500),
+                        const SizedBox(width: 4),
+                        Text('${event.greenInKg.toStringAsFixed(1)} kg verde',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                        const SizedBox(width: 6),
+                        Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.grey.shade400),
+                        const SizedBox(width: 6),
+                        Icon(Icons.output_rounded, size: 12, color: TColors.orange),
+                        const SizedBox(width: 4),
+                        Text('~${estKg.toStringAsFixed(1)} kg tostado est.',
+                            style: const TextStyle(
+                                color: TColors.orange,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
+
+          // ── Stats de ventas (siempre si hay alguna métrica) ───
+          if (event.hasSalesData) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: color.withValues(alpha: 0.2)),
+            const SizedBox(height: 12),
+
+            // Fila: kg vendidos / ofertados (o solo reservados si no hay total)
+            Row(
+              children: [
+                Icon(Icons.shopping_bag_outlined, size: 14, color: Colors.grey.shade600),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    event.kgOffered > 0
+                        ? '${event.kgReserved.toStringAsFixed(1)} kg vendidos de ${event.kgOffered.toStringAsFixed(1)} kg ofertados'
+                        : '${event.kgReserved.toStringAsFixed(1)} kg vendidos',
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                  ),
+                ),
+                if (event.kgOffered > 0)
+                  Text(
+                    '${(event.pctVendido * 100).toStringAsFixed(0)}%',
+                    style: TextStyle(
+                        color: color,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800),
+                  ),
+              ],
+            ),
+
+            // Barra de progreso (solo si hay total conocido)
+            if (event.kgOffered > 0) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: event.pctVendido,
+                  backgroundColor: Colors.grey.shade200,
+                  color: color,
+                  minHeight: 7,
+                ),
+              ),
+            ],
+
+            // Kg disponibles + pre-ventas
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (event.kgOffered > 0) ...[
+                  Icon(Icons.inventory_2_outlined, size: 13, color: Colors.grey.shade500),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${event.kgAvailable.toStringAsFixed(1)} kg disponibles',
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                if (event.preventaCount > 0) ...[
+                  const Icon(Icons.coffee_rounded, size: 13, color: TColors.orange),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${event.preventaCount} pre-venta${event.preventaCount == 1 ? '' : 's'}',
+                    style: const TextStyle(
+                        color: TColors.orange,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -121,6 +121,14 @@ class RoastDetailScreen extends StatelessWidget {
                       ),
                   ]),
 
+                  // ── Sección: Estado de ventas ──────────────────────────────
+                  if (event.hasSalesData) ...[
+                    const SizedBox(height: 20),
+                    _SectionTitle('Estado de ventas'),
+                    const SizedBox(height: 12),
+                    _SalesCard(event: event),
+                  ],
+
                   const SizedBox(height: 20),
 
                   // ── Sección: Fechas ──
@@ -336,6 +344,162 @@ class RoastDetailScreen extends StatelessWidget {
 }
 
 // ── Sub-widgets ───────────────────────────────────────────────────────────────
+
+class _SalesCard extends StatelessWidget {
+  final RoastEvent event;
+  const _SalesCard({required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final pct     = event.pctVendido;
+    final pctText = '${(pct * 100).toStringAsFixed(0)}%';
+
+    // Color de la barra según % vendido
+    final barColor = pct >= 0.9
+        ? TColors.green
+        : pct >= 0.5
+            ? TColors.orange
+            : TColors.blue;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Fila de kg y porcentaje
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${event.kgReserved.toStringAsFixed(1)} kg vendidos',
+                      style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: TColors.textPrimary),
+                    ),
+                    Text(
+                      event.kgOffered > 0
+                          ? 'de ${event.kgOffered.toStringAsFixed(1)} kg ofertados'
+                          : 'reservados en pre-ventas',
+                      style: TextStyle(
+                          color: Colors.grey.shade500, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              if (event.kgOffered > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: barColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    pctText,
+                    style: TextStyle(
+                        color: barColor,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800),
+                  ),
+                ),
+            ],
+          ),
+
+          if (event.kgOffered > 0) ...[
+            const SizedBox(height: 12),
+
+            // Barra de progreso
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: pct,
+                backgroundColor: Colors.grey.shade100,
+                color: barColor,
+                minHeight: 10,
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 14),
+
+          // Stats en fila: disponible + pre-ventas
+          Row(
+            children: [
+              _StatChip(
+                icon: Icons.inventory_2_outlined,
+                label: 'Disponible',
+                value: '${event.kgAvailable.toStringAsFixed(1)} kg',
+                color: Colors.grey.shade600,
+              ),
+              if (event.preventaCount > 0) ...[
+                const SizedBox(width: 10),
+                _StatChip(
+                  icon: Icons.coffee_rounded,
+                  label: 'Pre-ventas',
+                  value: '${event.preventaCount}',
+                  color: TColors.orange,
+                ),
+              ],
+            ],
+          ),
+
+        ],
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+  const _StatChip({required this.icon, required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 4),
+              Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade500)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: color)),
+        ],
+      ),
+    ),
+  );
+}
 
 class _SectionTitle extends StatelessWidget {
   final String text;
