@@ -19,7 +19,8 @@ class ActiveRoastScreen extends StatefulWidget {
   State<ActiveRoastScreen> createState() => _ActiveRoastScreenState();
 }
 
-class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
+class _ActiveRoastScreenState extends State<ActiveRoastScreen>
+    with WidgetsBindingObserver {
   late RoastEvent _event;
   final _notesCtrl  = TextEditingController();
   final _picker     = ImagePicker();
@@ -36,6 +37,7 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _event = widget.event;
     _remoteUrls.addAll(_event.mediaUrls);
     if (_event.notesText.isNotEmpty) _notesCtrl.text = _event.notesText;
@@ -45,9 +47,20 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _event.isInProgress && _event.roastedAt != null) {
+      setState(() => _elapsed = DateTime.now().difference(_event.roastedAt!));
+    }
+  }
+
   void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1),
-        (_) { if (mounted) setState(() => _elapsed += const Duration(seconds: 1)); });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _event.roastedAt != null) {
+        setState(() => _elapsed = DateTime.now().difference(_event.roastedAt!));
+      }
+    });
   }
 
   String get _timerStr {
@@ -290,6 +303,7 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _notesCtrl.dispose();
     super.dispose();
