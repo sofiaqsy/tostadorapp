@@ -333,8 +333,47 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen>
   @override
   Widget build(BuildContext context) {
 
+    final ctaButton = SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: _event.isPlanned
+          ? ElevatedButton.icon(
+              onPressed: _starting ? null : _startRoast,
+              icon: _starting
+                  ? const SizedBox(
+                      width: 20, height: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2))
+                  : const Icon(Icons.play_arrow_rounded),
+              label: const Text('Iniciar Tueste',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            )
+          : ElevatedButton.icon(
+              onPressed: _completing ? null : _completeRoast,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TColors.green,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+              ),
+              icon: _completing
+                  ? const SizedBox(
+                      width: 20, height: 20,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 2))
+                  : const Icon(Icons.check_rounded),
+              label: const Text('Finalizar Tueste',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+    );
+
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: ctaButton,
+        ),
+      ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -462,45 +501,7 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 32),
-
-                  // CTA button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: _event.isPlanned
-                        ? ElevatedButton.icon(
-                            onPressed: _starting ? null : _startRoast,
-                            icon: _starting
-                                ? const SizedBox(
-                                    width: 20, height: 20,
-                                    child: CircularProgressIndicator(
-                                        color: Colors.white, strokeWidth: 2))
-                                : const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Iniciar Tueste',
-                                style: TextStyle(fontSize: 16,
-                                    fontWeight: FontWeight.w700)),
-                          )
-                        : ElevatedButton.icon(
-                            onPressed: _completing ? null : _completeRoast,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: TColors.green,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16)),
-                            ),
-                            icon: _completing
-                                ? const SizedBox(
-                                    width: 20, height: 20,
-                                    child: CircularProgressIndicator(
-                                        color: Colors.white, strokeWidth: 2))
-                                : const Icon(Icons.check_rounded),
-                            label: const Text('Finalizar Tueste',
-                                style: TextStyle(fontSize: 16,
-                                    fontWeight: FontWeight.w700)),
-                          ),
-                  ),
-
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
