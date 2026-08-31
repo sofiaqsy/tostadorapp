@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/roast_event.dart';
 import '../services/tostador_service.dart';
@@ -29,11 +30,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load() async {
+    debugPrint('[HomeScreen] _load profileId=${widget.profileId}');
     setState(() { _loading = true; _error = null; });
     try {
       final events = await TostadorService.getEvents(profileId: widget.profileId);
+      debugPrint('[HomeScreen] loaded ${events.length} events — planned=${events.where((e) => e.isPlanned).length} inProgress=${events.where((e) => e.isInProgress).length}');
       if (mounted) setState(() { _events = events; _loading = false; });
     } catch (e) {
+      debugPrint('[HomeScreen] _load ERROR: $e');
       if (mounted) setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
         _loading = false;

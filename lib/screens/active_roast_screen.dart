@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -39,6 +40,7 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _event = widget.event;
+    debugPrint('[ActiveRoastScreen] initState eventId=${_event.id} status=${_event.status} isPlanned=${_event.isPlanned} isInProgress=${_event.isInProgress}');
     _remoteUrls.addAll(_event.mediaUrls);
     if (_event.notesText.isNotEmpty) _notesCtrl.text = _event.notesText;
     if (_event.isInProgress && _event.roastedAt != null) {
@@ -74,6 +76,7 @@ class _ActiveRoastScreenState extends State<ActiveRoastScreen>
   }
 
   Future<void> _startRoast() async {
+    debugPrint('[ActiveRoastScreen] _startRoast tapped eventId=${_event.id} profileId=${widget.profileId}');
     setState(() => _starting = true);
     try {
       final roastedAt = await TostadorService.startEvent(

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/roast_event.dart';
@@ -13,11 +14,13 @@ class TostadorService {
   };
 
   static Future<Map<String, dynamic>> login(String phone) async {
+    debugPrint('[TostadorService] login phone=$phone url=${AppConfig.tostadorBase}/login');
     final res = await _client.post(
       Uri.parse('${AppConfig.tostadorBase}/login'),
       headers: _headers,
       body: jsonEncode({'phone': phone}),
     );
+    debugPrint('[TostadorService] login ← ${res.statusCode} body=${res.body}');
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode != 200) {
       throw Exception(data['error'] ?? 'Error de acceso');
@@ -35,10 +38,14 @@ class TostadorService {
         'statuses': statuses.join(','),
       },
     );
+    debugPrint('[TostadorService] getEvents → $uri');
     final res = await _client.get(uri, headers: _headers);
+    debugPrint('[TostadorService] getEvents ← ${res.statusCode} body=${res.body}');
     if (res.statusCode != 200) throw Exception('Error cargando eventos');
     final list = jsonDecode(res.body) as List;
-    return list.map((e) => RoastEvent.fromJson(e as Map<String, dynamic>)).toList();
+    final events = list.map((e) => RoastEvent.fromJson(e as Map<String, dynamic>)).toList();
+    debugPrint('[TostadorService] getEvents parsed ${events.length} events: ${events.map((e) => "${e.id} status=${e.status} isPlanned=${e.isPlanned}").join(", ")}');
+    return events;
   }
 
   static Future<List<RoastEvent>> getHistory({
@@ -58,11 +65,13 @@ class TostadorService {
     required String eventId,
     required String profileId,
   }) async {
+    debugPrint('[TostadorService] startEvent eventId=$eventId profileId=$profileId');
     final res = await _client.post(
       Uri.parse('${AppConfig.tostadorBase}/events/$eventId/start'),
       headers: _headers,
       body: jsonEncode({'profileId': profileId}),
     );
+    debugPrint('[TostadorService] startEvent ← ${res.statusCode} body=${res.body}');
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     if (res.statusCode != 200) throw Exception(data['error'] ?? 'Error iniciando tueste');
     return DateTime.parse(data['roasted_at'] as String);
